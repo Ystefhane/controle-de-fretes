@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#183a5a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Controle Fretes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Controle de Fretes</title>
+<style>
+:root{--navy:#183a5a;--blue:#2f628e;--bg:#f3f6fa;--line:#dce4ec;--green:#16834a;--red:#b54737;--muted:#657587}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172635}
+header{background:var(--navy);color:white;padding:22px 18px 20px;border-radius:0 0 22px 22px}
+header h1{font-size:23px;margin:0 0 5px}header p{margin:0;color:#d9e6f2;font-size:13px}
+main{max-width:760px;margin:auto;padding:14px 14px 40px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin:0 0 14px}
+.stat,.panel,.record{background:white;border:1px solid var(--line);border-radius:15px;padding:13px}
+.stat small{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font-size:18px;margin-top:5px}
+.panel{margin-bottom:13px}.panel h2{font-size:17px;margin:0 0 13px}
+label{display:block;font-size:12px;font-weight:650;color:#526477;margin:9px 0 5px}
+input,select{width:100%;padding:12px;border:1px solid #cbd6e0;border-radius:10px;background:white;font:inherit;color:#172635}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.paybox{border:1px solid var(--line);padding:10px;border-radius:12px;margin-top:11px}
+.paytitle{font-weight:700;font-size:14px;margin-bottom:5px}
+button{border:0;border-radius:10px;padding:12px 14px;font:600 14px inherit;cursor:pointer}
+.primary{background:var(--navy);color:white;width:100%;margin-top:14px}
+.secondary{background:#e8eef4;color:var(--navy)}.danger{background:#fff0ed;color:#a53628}
+.row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.record{margin:9px 0}.record h3{font-size:15px;margin:0}.muted{color:var(--muted);font-size:12px}
+.amounts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.amounts div{background:#f4f7fa;padding:9px;border-radius:9px}.amounts small{display:block;color:var(--muted);font-size:11px}.amounts b{font-size:13px;display:block;margin-top:3px}
+.pill{font-size:11px;font-weight:700;border-radius:30px;padding:5px 8px}.paid{background:#e4f5eb;color:#167443}.pending{background:#fff1d8;color:#8b5a00}
+.actions{display:flex;gap:7px;margin-top:10px}.actions button{flex:1}
+.toolbar{display:flex;gap:8px;margin:8px 0}.toolbar input{flex:1}
+.empty{text-align:center;color:var(--muted);padding:24px 8px}
+.note{font-size:12px;color:var(--muted);line-height:1.45}
+@media(min-width:600px){.stats{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><h1>Controle de Fretes</h1><p>Manifestos, adiantamentos e saldos</p></header>
+<main>
+<section class="stats">
+ <div class="stat"><small>Manifestos</small><strong id="count">0</strong></div>
+ <div class="stat"><small>Fretes</small><strong id="fretes">R$ 0,00</strong></div>
+ <div class="stat"><small>Adiantamentos pendentes</small><strong id="apend">R$ 0,00</strong></div>
+ <div class="stat"><small>Saldos pendentes</small><strong id="spend">R$ 0,00</strong></div>
+</section>
+<section class="panel">
+<h2 id="formTitle">Novo manifesto</h2>
+<form id="form">
+ <div class="grid">
+  <div><label for="manifesto">Manifesto *</label><input id="manifesto" required placeholder="Número"></div>
+  <div><label for="empresa">Empresa *</label><input id="empresa" required placeholder="Empresa"></div>
+  <div><label for="saida">Saída</label><input id="saida" placeholder="Origem"></div>
+  <div><label for="destino">Destino</label><input id="destino" placeholder="Destino"></div>
+ </div>
+ <label for="frete">Frete (R$)</label><input id="frete" inputmode="decimal" placeholder="0,00">
+ <div class="paybox">
+  <div class="paytitle">Adiantamento</div>
+  <label for="adiantamento">Valor (R$)</label><input id="adiantamento" inputmode="decimal" placeholder="0,00">
+  <label for="statusAdiantamento">Situação</label>
+  <select id="statusAdiantamento"><option>Pendente</option><option>Pago</option></select>
+ </div>
+ <div class="paybox">
+  <div class="paytitle">Saldo</div>
+  <label for="saldo">Valor (R$)</label><input id="saldo" inputmode="decimal" placeholder="0,00">
+  <label for="statusSaldo">Situação</label>
+  <select id="statusSaldo"><option>Pendente</option><option>Pago</option></select>
+ </div>
+ <button class="primary" id="saveBtn">Adicionar manifesto</button>
+ <button type="button" class="secondary" id="cancelBtn" style="display:none;width:100%;margin-top:8px">Cancelar edição</button>
+</form>
+</section>
+<section class="panel">
+ <div class="row"><h2 style="margin:0">Manifestos cadastrados</h2><button class="secondary" id="exportBtn">Excel/CSV</button></div>
+ <div class="toolbar"><input id="search" placeholder="Buscar por manifesto ou empresa"><select id="filter" style="max-width:145px"><option value="Todos">Todos</option><option value="Pendente">Com pendências</option><option value="Pago">Tudo pago</option></select></div>
+ <div id="records"></div>
+</section>
+<section class="panel">
+ <h2>Backup dos dados</h2>
+ <div class="row"><button class="secondary" id="backupBtn">Baixar backup</button><button class="secondary" id="restoreBtn">Restaurar backup</button><input id="backupFile" type="file" accept="application/json" hidden></div>
+ <p class="note">Os registros ficam salvos neste iPhone/navegador. Faça backup regularmente para não perder os dados se limpar os dados do Safari ou trocar de aparelho.</p>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const fields=['manifesto','empresa','saida','destino','frete','adiantamento','statusAdiantamento','saldo','statusSaldo'];
+let records=JSON.parse(localStorage.getItem('controleFretesV1')||'[]'), editing=null;
+const money=v=>(Number(v)||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+const num=v=>Number(String(v||'').trim().replace(/\./g,'').replace(',','.'))||0;
+const val=id=>$(id).value.trim();
+function persist(){localStorage.setItem('controleFretesV1',JSON.stringify(records));render()}
+function formData(){return Object.fromEntries(fields.map(k=>[k,val(k)]))}
+function reset(){ $('form').reset();editing=null;$('formTitle').textContent='Novo manifesto';$('saveBtn').textContent='Adicionar manifesto';$('cancelBtn').style.display='none'}
+$('form').addEventListener('submit',e=>{e.preventDefault();let d=formData();if(!d.manifesto||!d.empresa)return;
+ if(editing===null){d.id=crypto.randomUUID();records.unshift(d)}else{d.id=records.find(x=>x.id===editing).id;records=records.map(x=>x.id===editing?d:x)}
+ reset();persist()});
+$('cancelBtn').onclick=reset;
+function render(){
+ $('count').textContent=records.length;
+ $('fretes').textContent=money(records.reduce((s,r)=>s+num(r.frete),0));
+ $('apend').textContent=money(records.filter(r=>r.statusAdiantamento!=='Pago').reduce((s,r)=>s+num(r.adiantamento),0));
+ $('spend').textContent=money(records.filter(r=>r.statusSaldo!=='Pago').reduce((s,r)=>s+num(r.saldo),0));
+ let q=$('search').value.toLowerCase(),f=$('filter').value;
+ let list=records.filter(r=>(r.manifesto+' '+r.empresa).toLowerCase().includes(q));
+ if(f==='Pendente')list=list.filter(r=>r.statusAdiantamento!=='Pago'||r.statusSaldo!=='Pago');
+ if(f==='Pago')list=list.filter(r=>r.statusAdiantamento==='Pago'&&r.statusSaldo==='Pago');
+ $('records').innerHTML=list.length?'':'<div class="empty">Nenhum manifesto encontrado.</div>';
+ list.forEach(r=>{
+  let el=document.createElement('article');el.className='record';
+  const badge=s=>`<span class="pill ${s==='Pago'?'paid':'pending'}">${s||'Pendente'}</span>`;
+  el.innerHTML=`<div class="row"><h3></h3><span class="muted"></span></div><div class="muted route"></div>
+   <div class="amounts"><div><small>Frete</small><b>${money(num(r.frete))}</b></div><div><small>Adiantamento</small><b>${money(num(r.adiantamento))}</b></div><div><small>Saldo</small><b>${money(num(r.saldo))}</b></div></div>
+   <div class="row"><span class="muted">Adiantamento</span>${badge(r.statusAdiantamento)}</div>
+   <div class="row" style="margin-top:7px"><span class="muted">Saldo</span>${badge(r.statusSaldo)}</div>
+   <div class="actions"><button class="secondary edit">Editar</button><button class="secondary toggleA"></button><button class="secondary toggleS"></button><button class="danger delete">Excluir</button></div>`;
+  el.querySelector('h3').textContent='Manifesto '+r.manifesto+' • '+r.empresa;
+  el.querySelector('.route').textContent=(r.saida||'—')+' → '+(r.destino||'—');
+  el.querySelector('.row .muted').textContent='';
+  el.querySelector('.edit').onclick=()=>{editing=r.id;fields.forEach(k=>$(k).value=r[k]||'');$('formTitle').textContent='Editar manifesto';$('saveBtn').textContent='Salvar alterações';$('cancelBtn').style.display='block';window.scrollTo({top:0,behavior:'smooth'})};
+  el.querySelector('.toggleA').textContent=r.statusAdiantamento==='Pago'?'Adiantar: pendente':'Adiantar: pago';
+  el.querySelector('.toggleA').onclick=()=>{r.statusAdiantamento=r.statusAdiantamento==='Pago'?'Pendente':'Pago';persist()};
+  el.querySelector('.toggleS').textContent=r.statusSaldo==='Pago'?'Saldo: pendente':'Saldo: pago';
+  el.querySelector('.toggleS').onclick=()=>{r.statusSaldo=r.statusSaldo==='Pago'?'Pendente':'Pago';persist()};
+  el.querySelector('.delete').onclick=()=>{if(confirm('Excluir o manifesto '+r.manifesto+'?')){records=records.filter(x=>x.id!==r.id);persist()}};
+  $('records').appendChild(el)
+ })
+}
+$('search').oninput=render;$('filter').onchange=render;
+$('exportBtn').onclick=()=>{let head=['Manifesto','Empresa','Saída','Destino','Frete','Adiantamento','Status adiantamento','Saldo','Status saldo'];let rows=records.map(r=>fields.map(k=>r[k]||''));let csv=[head,...rows].map(row=>row.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}));a.download='controle-de-fretes.csv';a.click();URL.revokeObjectURL(a.href)};
+$('backupBtn').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(records,null,2)],{type:'application/json'}));a.download='backup-controle-fretes.json';a.click();URL.revokeObjectURL(a.href)};
+$('restoreBtn').onclick=()=>$('backupFile').click();
+$('backupFile').onchange=async e=>{try{let d=JSON.parse(await e.target.files[0].text());if(!Array.isArray(d))throw Error();if(confirm('Substituir os registros atuais pelo backup?')){records=d;persist()}}catch{alert('Arquivo de backup inválido.')}e.target.value=''};
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+render();
+</script>
+</body></html>
